@@ -21,9 +21,44 @@
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <!-- Optional rich PBR GLB viewer when online; falls back automatically to built-in offline engine -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=46" />
+  <link rel="stylesheet" href="styles.css?v=47" />
 </head>
 <body>
+  <!-- Global Initial / Reload 3D Loader Overlay -->
+  <div id="globalPageLoader" class="global-page-loader" role="status" aria-live="polite" aria-label="Loading Dungeon 3D Studio">
+    <div class="model-loader-stage" aria-hidden="true">
+      <div class="model-loader-ring"></div>
+      <div class="model-loader-cube">
+        <span class="cube-face cube-front"></span>
+        <span class="cube-face cube-back"></span>
+        <span class="cube-face cube-right"></span>
+        <span class="cube-face cube-left"></span>
+        <span class="cube-face cube-top"></span>
+        <span class="cube-face cube-bottom"></span>
+      </div>
+    </div>
+    <div class="model-loader-meta">
+      <strong>Dungeon 3D Studio</strong>
+      <span class="model-loader-pct">Loading portfolio...</span>
+    </div>
+  </div>
+
+  <!-- Network Offline / Reconnecting Banner -->
+  <div id="networkStatusBanner" class="network-status-banner" role="alert" hidden>
+    <div class="model-loader-stage loader-xs" aria-hidden="true">
+      <div class="model-loader-ring"></div>
+      <div class="model-loader-cube">
+        <span class="cube-face cube-front"></span>
+        <span class="cube-face cube-back"></span>
+        <span class="cube-face cube-right"></span>
+        <span class="cube-face cube-left"></span>
+        <span class="cube-face cube-top"></span>
+        <span class="cube-face cube-bottom"></span>
+      </div>
+    </div>
+    <span id="networkStatusText">Network issue — waiting to reconnect...</span>
+    <button id="networkRetryBtn" class="network-retry-btn" type="button">↻ Retry</button>
+  </div>
   <div class="ambient-backdrop" aria-hidden="true">
     <span class="orb orb-cobalt"></span>
     <span class="orb orb-terracotta"></span>
@@ -258,6 +293,7 @@
                   <span id="modelLoadingBarFill" class="model-loader-bar-fill"></span>
                 </div>
                 <span id="modelLoadingPct" class="model-loader-pct">0%</span>
+                <button id="modelRetryBtn" class="model-retry-btn" type="button">↻ Retry Loading</button>
               </div>
             </div>
 
@@ -507,6 +543,20 @@
             <img id="modalImg" src="" alt="" />
             <video id="modalVideo" controls playsinline hidden></video>
             <iframe id="modalEmbed" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen hidden></iframe>
+            <div id="modalMediaLoader" class="media-loading-overlay is-hidden" role="status" aria-live="polite" aria-label="Loading Media">
+              <div class="model-loader-stage loader-sm" aria-hidden="true">
+                <div class="model-loader-ring"></div>
+                <div class="model-loader-cube">
+                  <span class="cube-face cube-front"></span>
+                  <span class="cube-face cube-back"></span>
+                  <span class="cube-face cube-right"></span>
+                  <span class="cube-face cube-left"></span>
+                  <span class="cube-face cube-top"></span>
+                  <span class="cube-face cube-bottom"></span>
+                </div>
+              </div>
+              <span id="modalMediaLoaderText" class="model-loader-pct">Loading...</span>
+            </div>
             <button id="modalPrevBtn" class="modal-nav-btn modal-prev" type="button" aria-label="Previous Image" hidden>‹</button>
             <button id="modalNextBtn" class="modal-nav-btn modal-next" type="button" aria-label="Next Image" hidden>›</button>
             <span id="modalCounter" class="modal-counter" hidden>1 / 1</span>
@@ -703,7 +753,23 @@
       <div class="modal-content">
         <span class="section-kicker">RESUME PREVIEW</span>
         <h3 id="resumeModalTitle" class="modal-title">Artist Resume</h3>
-        <div id="resumePreviewContainer" class="resume-preview-frame"></div>
+        <div class="resume-preview-wrap">
+          <div id="resumePreviewContainer" class="resume-preview-frame"></div>
+          <div id="resumeMediaLoader" class="media-loading-overlay is-hidden" role="status" aria-live="polite" aria-label="Loading Resume">
+            <div class="model-loader-stage loader-sm" aria-hidden="true">
+              <div class="model-loader-ring"></div>
+              <div class="model-loader-cube">
+                <span class="cube-face cube-front"></span>
+                <span class="cube-face cube-back"></span>
+                <span class="cube-face cube-right"></span>
+                <span class="cube-face cube-left"></span>
+                <span class="cube-face cube-top"></span>
+                <span class="cube-face cube-bottom"></span>
+              </div>
+            </div>
+            <span class="model-loader-pct">Loading resume...</span>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -824,6 +890,6 @@
   </div>
 
   <script src="portfolio-data.js?v=10"></script>
-  <script src="app.js?v=55"></script>
+  <script src="app.js?v=56"></script>
 </body>
 </html>

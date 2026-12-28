@@ -464,6 +464,47 @@
     }
   }
 
+  // ===== GLOBAL INITIAL / RELOAD 3D LOADER & NETWORK STATUS BANNER =====
+  const globalPageLoader = document.getElementById('globalPageLoader');
+  let globalLoaderHidden = false;
+  function hideGlobalPageLoader() {
+    if (globalLoaderHidden || !globalPageLoader) return;
+    globalLoaderHidden = true;
+    globalPageLoader.classList.add('is-hidden');
+  }
+  window.addEventListener('load', () => setTimeout(hideGlobalPageLoader, 160), { once: true });
+  // Never trap visitors behind full-page loader while a large .glb streams in the viewport loader
+  setTimeout(hideGlobalPageLoader, 1100);
+
+  const networkStatusBanner = document.getElementById('networkStatusBanner');
+  const networkStatusText = document.getElementById('networkStatusText');
+  const networkRetryBtn = document.getElementById('networkRetryBtn');
+  function syncNetworkBanner() {
+    if (!networkStatusBanner) return;
+    if (navigator.onLine === false) {
+      if (networkStatusText) networkStatusText.textContent = 'No internet — waiting to reconnect...';
+      networkStatusBanner.hidden = false;
+    } else {
+      networkStatusBanner.hidden = true;
+    }
+  }
+  window.addEventListener('offline', syncNetworkBanner);
+  window.addEventListener('online', () => {
+    syncNetworkBanner();
+    if (typeof activateShowcaseModel === 'function' && state.activeShowcaseId && modelViewer && !modelViewer.loaded) {
+      activateShowcaseModel(state.activeShowcaseId);
+    }
+  });
+  networkRetryBtn?.addEventListener('click', () => {
+    if (navigator.onLine === false) {
+      if (networkStatusText) networkStatusText.textContent = 'Still offline — check connection...';
+      return;
+    }
+    syncNetworkBanner();
+    location.reload();
+  });
+  syncNetworkBanner();
+
   // ===== THEME TOGGLE =====
   const THEMES = [
     { id: 'crimson', label: 'Logo Crimson' },
@@ -728,8 +769,25 @@
     modalVideoEl.hidden = true;
     modalEmbedEl.hidden = true;
 
+    const modalMediaLoader = document.getElementById('modalMediaLoader');
+    const modalMediaLoaderText = document.getElementById('modalMediaLoaderText');
+    const showModalLoader = (label = 'Loading...') => {
+      if (!modalMediaLoader) return;
+      if (modalMediaLoaderText) modalMediaLoaderText.textContent = label;
+      modalMediaLoader.classList.remove('is-hidden');
+    };
+    const hideModalLoader = () => {
+      modalMediaLoader?.classList.add('is-hidden');
+    };
+
     if (typeof src === 'object' && src.type === 'video') {
       modalImgEl.hidden = true;
+      showModalLoader('Loading video...');
+      modalVideoEl.onloadeddata = hideModalLoader;
+      modalVideoEl.oncanplay = hideModalLoader;
+      modalVideoEl.onplaying = hideModalLoader;
+      modalVideoEl.onerror = hideModalLoader;
+      modalVideoEl.onwaiting = () => showModalLoader('Buffering video...');
       modalVideoEl.src = src.src;
       modalVideoEl.poster = src.poster || '';
       modalVideoEl.autoplay = true;
@@ -737,11 +795,21 @@
       modalVideoEl.play().catch(() => {});
     } else if (typeof src === 'object' && src.type === 'embed') {
       modalImgEl.hidden = true;
+      showModalLoader('Loading player...');
+      modalEmbedEl.onload = hideModalLoader;
       modalEmbedEl.src = src.src;
       modalEmbedEl.hidden = false;
+      setTimeout(hideModalLoader, 2400);
     } else {
-      modalImgEl.src = typeof src === 'string' ? src : src.src;
+      const nextImgUrl = typeof src === 'string' ? src : src.src;
+      showModalLoader('Loading image...');
+      modalImgEl.onload = hideModalLoader;
+      modalImgEl.onerror = hideModalLoader;
+      modalImgEl.src = nextImgUrl;
       modalImgEl.hidden = false;
+      if (modalImgEl.complete && modalImgEl.naturalWidth > 0) {
+        hideModalLoader();
+      }
     }
 
     const multi = total > 1;
@@ -770,6 +838,7 @@
   });
 
   function closeWorkModal() {
+    document.getElementById('modalMediaLoader')?.classList.add('is-hidden');
     modalVideoEl.pause();
     modalVideoEl.removeAttribute('src');
     modalEmbedEl.src = '';
@@ -1223,10 +1292,22 @@
     const src = r.dataUrl || resumeSessionUrl;
     if (!src) return;
     const container = document.getElementById('resumePreviewContainer');
+    const resumeLoader = document.getElementById('resumeMediaLoader');
+    resumeLoader?.classList.remove('is-hidden');
+    const hideResumeLoader = () => resumeLoader?.classList.add('is-hidden');
     if (r.type.startsWith('image/')) {
       container.innerHTML = `<img src="${escapeHtml(src)}" alt="Resume Preview" />`;
+      const img = container.querySelector('img');
+      if (img) {
+        img.onload = hideResumeLoader;
+        img.onerror = hideResumeLoader;
+        if (img.complete && img.naturalWidth > 0) hideResumeLoader();
+      }
     } else {
       container.innerHTML = `<iframe src="${escapeHtml(src)}" title="Resume PDF Preview"></iframe>`;
+      const frame = container.querySelector('iframe');
+      if (frame) frame.onload = hideResumeLoader;
+      setTimeout(hideResumeLoader, 1800);
     }
     resumeModal.hidden = false;
   });
@@ -1637,13 +1718,19 @@
     if (modelLoadingOverlay) {
       modelLoadingOverlay.classList.remove('is-hidden');
       modelLoadingOverlay.classList.add('is-error');
-      if (modelLoadingTitle) modelLoadingTitle.textContent = 'Could not load 3D model';
-      if (modelLoadingPct) modelLoadingPct.textContent = 'Check .GLB file';
+      if (modelLoadingTitle) modelLoadingTitle.textContent = navigator.onLine === false ? 'Network offline — could not load' : 'Could not load 3D model';
+      if (modelLoadingPct) modelLoadingPct.textContent = navigator.onLine === false ? 'Check internet and retry' : 'Check .GLB file or retry';
     }
     const hintEl = document.getElementById('viewportHint');
     if (hintEl) {
-      hintEl.textContent = 'Could not load 3D mesh file — verify it is a self-contained .glb or embedded .gltf';
+      hintEl.textContent = 'Could not load 3D mesh file — verify connection or self-contained .glb';
     }
+  });
+
+  document.getElementById('modelRetryBtn')?.addEventListener('click', () => {
+    if (!state.activeShowcaseId) return;
+    currentModelViewerSrc = '';
+    activateShowcaseModel(state.activeShowcaseId);
   });
   const DEFAULT_SHOWCASE_ORBIT = '-45deg 75deg auto';
   let autoRotate = true;

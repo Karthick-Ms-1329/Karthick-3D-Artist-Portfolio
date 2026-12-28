@@ -1066,6 +1066,159 @@ model-viewer.glb-model-viewer::part(default-progress-bar) {
   opacity: 0.45;
 }
 
+.model-retry-btn {
+  display: none;
+  margin-top: 6px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(228, 181, 102, 0.7);
+  background: rgba(24, 18, 22, 0.92);
+  color: #f6efe6;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.model-retry-btn:hover {
+  border-color: #e4b566;
+  background: rgba(184, 50, 39, 0.35);
+  transform: translateY(-1px);
+}
+
+.model-loading-overlay.is-error .model-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Reusable 3D Loader Size Variants & Sitewide Overlays */
+.model-loader-stage.loader-sm {
+  width: 56px;
+  height: 56px;
+}
+
+.model-loader-stage.loader-sm .model-loader-cube {
+  width: 22px;
+  height: 22px;
+}
+
+.model-loader-stage.loader-sm .cube-front  { transform: translateZ(11px); }
+.model-loader-stage.loader-sm .cube-back   { transform: rotateY(180deg) translateZ(11px); }
+.model-loader-stage.loader-sm .cube-right  { transform: rotateY(90deg) translateZ(11px); }
+.model-loader-stage.loader-sm .cube-left   { transform: rotateY(-90deg) translateZ(11px); }
+.model-loader-stage.loader-sm .cube-top    { transform: rotateX(90deg) translateZ(11px); }
+.model-loader-stage.loader-sm .cube-bottom { transform: rotateX(-90deg) translateZ(11px); }
+
+.model-loader-stage.loader-xs {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.model-loader-stage.loader-xs .model-loader-cube {
+  width: 10px;
+  height: 10px;
+}
+
+.model-loader-stage.loader-xs .cube-front  { transform: translateZ(5px); }
+.model-loader-stage.loader-xs .cube-back   { transform: rotateY(180deg) translateZ(5px); }
+.model-loader-stage.loader-xs .cube-right  { transform: rotateY(90deg) translateZ(5px); }
+.model-loader-stage.loader-xs .cube-left   { transform: rotateY(-90deg) translateZ(5px); }
+.model-loader-stage.loader-xs .cube-top    { transform: rotateX(90deg) translateZ(5px); }
+.model-loader-stage.loader-xs .cube-bottom { transform: rotateX(-90deg) translateZ(5px); }
+
+.global-page-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(168, 42, 42, 0.22), rgba(14, 12, 16, 0.96) 55%, #09080c 100%);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.36s ease, visibility 0.36s ease;
+}
+
+.global-page-loader.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.media-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(11, 10, 15, 0.82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.24s ease, visibility 0.24s ease;
+  pointer-events: none;
+}
+
+.media-loading-overlay.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.resume-preview-wrap {
+  position: relative;
+}
+
+.network-status-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 9998;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(228, 181, 102, 0.55);
+  background: rgba(18, 14, 18, 0.95);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color: #f6efe6;
+  font-size: 0.8rem;
+  font-weight: 500;
+  backdrop-filter: blur(8px);
+}
+
+.network-status-banner[hidden] {
+  display: none !important;
+}
+
+.network-retry-btn {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(228, 181, 102, 0.65);
+  background: rgba(184, 50, 39, 0.28);
+  color: #f6efe6;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.network-retry-btn:hover {
+  background: rgba(184, 50, 39, 0.5);
+}
+
 .model-loader-meta {
   display: flex;
   flex-direction: column;
