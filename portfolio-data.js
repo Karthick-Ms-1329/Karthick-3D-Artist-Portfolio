@@ -23,7 +23,7 @@ window.PORTFOLIO_DATA = {
     "dataUrl": "assets/karthick-resume.jpg"
   },
   "activeShowcaseId": "glb-1797080700938",
-  "activeHdri": "studio",
+  "activeHdri": "warm",
   "hiddenBuiltinModels": [
     "drone",
     "gem",
