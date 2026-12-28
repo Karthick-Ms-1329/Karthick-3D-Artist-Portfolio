@@ -1,6 +1,16 @@
 (() => {
-  const STORAGE_KEY = 'karthick_3d_portfolio_v10';
+  const STORAGE_KEY = 'karthick_3d_portfolio_v11';
+  const PORTFOLIO_SYNC_KEY = 'karthick_3d_portfolio_sync_sig';
   const DATA = window.PORTFOLIO_DATA || {};
+  const CURRENT_DATA_SIG = JSON.stringify({
+    active: DATA.activeShowcaseId || '',
+    hdri: DATA.activeHdri || '',
+    brand: DATA.profile?.brandName || '',
+    models: (DATA.showcaseModels || []).map((m) => `${m.id}|${m.title}|${m.src}`),
+    projects: (DATA.projects || []).length,
+    timeline: (DATA.timeline || []).length,
+    links: (DATA.links || []).length
+  });
 
   const PROFILE_FALLBACKS = {
     brandName: 'Dungeon 3D Studio',
@@ -145,7 +155,12 @@
 
   function loadState() {
     try {
-      const raw = isAdminModeUrl ? localStorage.getItem(STORAGE_KEY) : null;
+      const savedSig = isAdminModeUrl ? localStorage.getItem(PORTFOLIO_SYNC_KEY) : null;
+      const isFreshCache = isAdminModeUrl && savedSig === CURRENT_DATA_SIG;
+      if (isAdminModeUrl && !isFreshCache) {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+      const raw = isFreshCache ? localStorage.getItem(STORAGE_KEY) : null;
       if (!raw) {
         return {
           profile: { ...DEFAULT_PROFILE },
@@ -443,6 +458,7 @@
     if (!isAdminModeUrl && !document.body.classList.contains('admin-mode')) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(PORTFOLIO_SYNC_KEY, CURRENT_DATA_SIG);
     } catch {
       // If quota exceeded due to large binary DataURL, still keep session working
     }
@@ -855,7 +871,7 @@
     editingWorkImages.forEach((src, idx) => {
       const chip = document.createElement('div');
       chip.className = 'existing-media-chip';
-      chip.innerHTML = `<img src="${src}" alt="Media ${idx + 1}" /><button type="button" aria-label="Remove image">✕</button>`;
+      chip.innerHTML = `<img src="${escapeHtml(src)}" alt="Media ${idx + 1}" /><button type="button" aria-label="Remove image">✕</button>`;
       chip.querySelector('button').addEventListener('click', () => {
         editingWorkImages.splice(idx, 1);
         renderExistingMediaChips();
@@ -1208,9 +1224,9 @@
     if (!src) return;
     const container = document.getElementById('resumePreviewContainer');
     if (r.type.startsWith('image/')) {
-      container.innerHTML = `<img src="${src}" alt="Resume Preview" />`;
+      container.innerHTML = `<img src="${escapeHtml(src)}" alt="Resume Preview" />`;
     } else {
-      container.innerHTML = `<iframe src="${src}" title="Resume PDF Preview"></iframe>`;
+      container.innerHTML = `<iframe src="${escapeHtml(src)}" title="Resume PDF Preview"></iframe>`;
     }
     resumeModal.hidden = false;
   });
@@ -2101,10 +2117,11 @@
       showModelLoader(customItem.title);
 
       const applyCustomViewer = () => {
+        const prevSrc = currentModelViewerSrc;
         if (glbSessionUrl && glbSessionUrl !== srcUrl && glbSessionUrl.startsWith('blob:') && !customItem.sessionUrl) {
           URL.revokeObjectURL(glbSessionUrl);
         }
-        if (currentModelViewerSrc && currentModelViewerSrc !== srcUrl) {
+        if (prevSrc && prevSrc !== srcUrl) {
           modelViewer.removeAttribute('src');
         }
         currentModelViewerSrc = srcUrl;
@@ -2121,7 +2138,8 @@
         resetShowcaseCameraView(false);
         modelViewer.setAttribute('src', srcUrl);
         setViewerMode(true);
-        if (modelViewer.loaded && hintEl && state.activeShowcaseId === customItem.id) {
+        // Only hide immediately when re-selecting the exact same already-loaded URL (modelViewer.loaded stays stale true for 1 frame on src change)
+        if (prevSrc === srcUrl && modelViewer.loaded && hintEl && state.activeShowcaseId === customItem.id) {
           hideModelLoader();
           hintEl.textContent = `${customItem.title} • Drag to rotate 360° • Alt + Left-Drag to rotate lighting`;
         }
