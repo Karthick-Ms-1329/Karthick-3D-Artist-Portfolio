@@ -364,19 +364,58 @@
         }
       }
 
-      if (pendingGlbFiles.size) {
-        for (const [modelId, fileObj] of pendingGlbFiles.entries()) {
-          publishStatusText.textContent = `Uploading ${fileObj.filename} to GitHub...`;
+      const idbRecords = await idbGetAllGlb().catch(() => []);
+      const filesToUpload = new Map();
+      for (const rec of idbRecords) {
+        if (!rec?.blob) continue;
+        const targetModel = (state.showcaseModels || []).find((m) => m.id === rec.id);
+        if (!targetModel) continue;
+        // Upload if still using a blob/data/local placeholder or explicitly pending
+        if (pendingGlbFiles.has(rec.id) || !targetModel.src || targetModel.src.startsWith('blob:')) {
+          filesToUpload.set(rec.id, {
+            filename: rec.filename || targetModel.filename || `${rec.id}.glb`,
+            file: rec.blob
+          });
+        }
+      }
+      for (const [modelId, fileObj] of pendingGlbFiles.entries()) {
+        filesToUpload.set(modelId, fileObj);
+      }
+
+      if (filesToUpload.size) {
+        const usedModelPaths = new Set(
+          (state.showcaseModels || [])
+            .filter((m) => m.src && !filesToUpload.has(m.id))
+            .map((m) => String(m.src).toLowerCase())
+        );
+        for (const [modelId, fileObj] of filesToUpload.entries()) {
+          if (fileObj.file.size > 45 * 1024 * 1024) {
+            const mb = (fileObj.file.size / (1024 * 1024)).toFixed(1);
+            throw new Error(`${fileObj.filename} is ${mb} MB — phone/API upload supports up to ~45 MB (reduce texture size or push from localhost PC for larger GLBs).`);
+          }
+          const targetModel = (state.showcaseModels || []).find((m) => m.id === modelId);
+          if (!targetModel) continue;
+          let safeFile = String(fileObj.filename || targetModel.filename || `${modelId}.glb`).toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+          if (usedModelPaths.has(`assets/models/${safeFile}`)) {
+            const titleSlug = (targetModel.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+            const extMatch = safeFile.match(/\.(glb|gltf)$/i);
+            const ext = extMatch ? extMatch[0].toLowerCase() : '.glb';
+            safeFile = titleSlug && !usedModelPaths.has(`assets/models/${titleSlug}${ext}`)
+              ? `${titleSlug}${ext}`
+              : `${safeFile.replace(/\.(glb|gltf)$/i, '')}-${String(modelId).replace(/[^a-z0-9]/gi, '').slice(-6)}${ext}`;
+          }
+          usedModelPaths.add(`assets/models/${safeFile}`);
+          publishStatusText.textContent = `Uploading ${safeFile} to GitHub...`;
           const b64File = await new Promise((resolve, reject) => {
             const r = new FileReader();
             r.onload = () => resolve(String(r.result).split(',')[1] || '');
             r.onerror = reject;
             r.readAsDataURL(fileObj.file);
           });
-          const repoRel = `assets/models/${fileObj.filename}`;
-          await putGitHubFile(repoRel, b64File, `Add 3D showcase model ${fileObj.filename}`);
-          const targetModel = (state.showcaseModels || []).find((m) => m.id === modelId);
-          if (targetModel) targetModel.src = repoRel;
+          const repoRel = `assets/models/${safeFile}`;
+          await putGitHubFile(repoRel, b64File, `Add 3D showcase model ${safeFile}`);
+          targetModel.src = repoRel;
+          targetModel.filename = safeFile;
           pendingGlbFiles.delete(modelId);
         }
         saveState();
@@ -1513,8 +1552,53 @@
     applyEnvLightingRotation(envLightAngle);
   }
 
+  const modelLoadingOverlay = document.getElementById('modelLoadingOverlay');
+  const modelLoadingTitle = document.getElementById('modelLoadingTitle');
+  const modelLoadingBarFill = document.getElementById('modelLoadingBarFill');
+  const modelLoadingPct = document.getElementById('modelLoadingPct');
+  let activeLoaderToken = 0;
+
+  function showModelLoader(title = '3D Model') {
+    activeLoaderToken += 1;
+    if (!modelLoadingOverlay) return;
+    modelLoadingOverlay.classList.remove('is-hidden', 'is-error');
+    if (modelLoadingTitle) modelLoadingTitle.textContent = `Loading ${title}...`;
+    if (modelLoadingBarFill) modelLoadingBarFill.style.width = '8%';
+    if (modelLoadingPct) modelLoadingPct.textContent = '0%';
+  }
+
+  function updateModelLoaderProgress(fraction) {
+    if (!modelLoadingOverlay || modelLoadingOverlay.classList.contains('is-hidden')) return;
+    const clamped = Math.min(1, Math.max(0, Number.isFinite(fraction) ? fraction : 0));
+    const pct = Math.round(clamped * 100);
+    if (modelLoadingBarFill) modelLoadingBarFill.style.width = `${Math.max(8, pct)}%`;
+    if (modelLoadingPct) modelLoadingPct.textContent = `${pct}%`;
+  }
+
+  function hideModelLoader() {
+    if (!modelLoadingOverlay) return;
+    if (modelLoadingBarFill) modelLoadingBarFill.style.width = '100%';
+    if (modelLoadingPct) modelLoadingPct.textContent = '100%';
+    modelLoadingOverlay.classList.remove('is-error');
+    modelLoadingOverlay.classList.add('is-hidden');
+  }
+
+  modelViewer?.addEventListener('progress', (ev) => {
+    const p = Number(ev?.detail?.totalProgress ?? 0);
+    updateModelLoaderProgress(p);
+    if (p >= 1) {
+      const tokenSnapshot = activeLoaderToken;
+      setTimeout(() => {
+        if (tokenSnapshot === activeLoaderToken && (modelViewer.loaded || modelViewer.modelIsVisible)) {
+          hideModelLoader();
+        }
+      }, 220);
+    }
+  });
+
   modelViewer?.addEventListener('load', () => {
     applySketchfabPbrNormalization();
+    hideModelLoader();
     if (activeShowcaseModel) {
       const hintEl = document.getElementById('viewportHint');
       if (hintEl) {
@@ -1525,6 +1609,7 @@
 
   modelViewer?.addEventListener('model-visibility', (ev) => {
     if (ev?.detail?.visible && activeShowcaseModel) {
+      hideModelLoader();
       const hintEl = document.getElementById('viewportHint');
       if (hintEl && hintEl.textContent.startsWith('Loading ')) {
         hintEl.textContent = `${activeShowcaseModel.title} • Drag to rotate 360° • Alt + Left-Drag to rotate lighting`;
@@ -1533,6 +1618,12 @@
   });
 
   modelViewer?.addEventListener('error', () => {
+    if (modelLoadingOverlay) {
+      modelLoadingOverlay.classList.remove('is-hidden');
+      modelLoadingOverlay.classList.add('is-error');
+      if (modelLoadingTitle) modelLoadingTitle.textContent = 'Could not load 3D model';
+      if (modelLoadingPct) modelLoadingPct.textContent = 'Check .GLB file';
+    }
     const hintEl = document.getElementById('viewportHint');
     if (hintEl) {
       hintEl.textContent = 'Could not load 3D mesh file — verify it is a self-contained .glb or embedded .gltf';
@@ -1998,6 +2089,7 @@
 
       if (alreadyLoadedSame) {
         resetShowcaseCameraView(true);
+        if (modelViewer.loaded) hideModelLoader();
         if (hintEl) {
           hintEl.textContent = `${customItem.title} • Drag to rotate 360° • Alt + Left-Drag to rotate lighting`;
         }
@@ -2006,6 +2098,7 @@
       }
 
       if (hintEl) hintEl.textContent = `Loading ${customItem.title}...`;
+      showModelLoader(customItem.title);
 
       const applyCustomViewer = () => {
         if (glbSessionUrl && glbSessionUrl !== srcUrl && glbSessionUrl.startsWith('blob:') && !customItem.sessionUrl) {
@@ -2029,6 +2122,7 @@
         modelViewer.setAttribute('src', srcUrl);
         setViewerMode(true);
         if (modelViewer.loaded && hintEl && state.activeShowcaseId === customItem.id) {
+          hideModelLoader();
           hintEl.textContent = `${customItem.title} • Drag to rotate 360° • Alt + Left-Drag to rotate lighting`;
         }
       };
@@ -2062,8 +2156,25 @@
         modelViewer.removeAttribute('src');
       }
       setViewerMode(false);
+      hideModelLoader();
       if (hintEl) hintEl.textContent = 'Drag to rotate 360° • Scroll to zoom • Alt + Left-Drag to rotate lighting';
     }
+    renderShowcaseModelPills();
+  }
+
+  let draggedShowcaseIdx = null;
+  function reorderShowcaseModels(fromIdx, toIdx) {
+    if (!Number.isInteger(fromIdx) || !Number.isInteger(toIdx) || fromIdx === toIdx) return;
+    const list = state.showcaseModels || [];
+    if (fromIdx < 0 || toIdx < 0 || fromIdx >= list.length || toIdx >= list.length) return;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
+    state.showcaseModels = list;
+    // Keep slot #1 synced as the default model visitors see first
+    if (fromIdx === 0 || toIdx === 0) {
+      state.activeShowcaseId = list[0].id;
+    }
+    saveState();
     renderShowcaseModelPills();
   }
 
@@ -2072,9 +2183,90 @@
     if (!container) return;
     container.innerHTML = '';
 
-    (state.showcaseModels || []).forEach((model) => {
+    const canReorder = () => isAdminModeUrl || document.body.classList.contains('admin-mode');
+
+    (state.showcaseModels || []).forEach((model, idx) => {
       const wrap = document.createElement('span');
       wrap.className = 'showcase-pill-wrap';
+      wrap.dataset.modelIdx = String(idx);
+      wrap.draggable = true;
+
+      const dragHandle = document.createElement('span');
+      dragHandle.className = 'drag-handle-glb admin-only';
+      dragHandle.title = 'Drag to reorder (slot #1 opens first)';
+      dragHandle.setAttribute('aria-label', `Reorder ${model.title}`);
+      dragHandle.textContent = '⋮⋮';
+
+      // Touch-friendly drag reorder via handle
+      dragHandle.addEventListener('pointerdown', (pe) => {
+        if (!canReorder() || pe.pointerType === 'mouse') return;
+        pe.preventDefault();
+        const startIdx = idx;
+        let targetIdx = startIdx;
+        wrap.classList.add('is-dragging');
+        const onMove = (me) => {
+          const hit = document.elementFromPoint(me.clientX, me.clientY)?.closest('.showcase-pill-wrap[data-model-idx]');
+          container.querySelectorAll('.is-drag-target').forEach((el) => el.classList.remove('is-drag-target'));
+          if (hit && hit !== wrap) {
+            targetIdx = Number(hit.dataset.modelIdx);
+            hit.classList.add('is-drag-target');
+          }
+        };
+        const onUp = () => {
+          wrap.classList.remove('is-dragging');
+          container.querySelectorAll('.is-drag-target').forEach((el) => el.classList.remove('is-drag-target'));
+          document.removeEventListener('pointermove', onMove);
+          document.removeEventListener('pointerup', onUp);
+          document.removeEventListener('pointercancel', onUp);
+          reorderShowcaseModels(startIdx, targetIdx);
+        };
+        document.addEventListener('pointermove', onMove);
+        document.addEventListener('pointerup', onUp);
+        document.addEventListener('pointercancel', onUp);
+      });
+
+      wrap.addEventListener('dragstart', (ev) => {
+        if (!canReorder()) {
+          ev.preventDefault();
+          return;
+        }
+        draggedShowcaseIdx = idx;
+        wrap.classList.add('is-dragging');
+        if (ev.dataTransfer) {
+          ev.dataTransfer.effectAllowed = 'move';
+          ev.dataTransfer.setData('text/plain', String(idx));
+        }
+      });
+
+      wrap.addEventListener('dragover', (ev) => {
+        if (!canReorder() || draggedShowcaseIdx === null || draggedShowcaseIdx === idx) return;
+        ev.preventDefault();
+        if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+        container.querySelectorAll('.is-drag-target').forEach((el) => {
+          if (el !== wrap) el.classList.remove('is-drag-target');
+        });
+        wrap.classList.add('is-drag-target');
+      });
+
+      wrap.addEventListener('dragleave', () => {
+        wrap.classList.remove('is-drag-target');
+      });
+
+      wrap.addEventListener('drop', (ev) => {
+        if (!canReorder()) return;
+        ev.preventDefault();
+        wrap.classList.remove('is-drag-target');
+        const from = draggedShowcaseIdx !== null ? draggedShowcaseIdx : Number(ev.dataTransfer?.getData('text/plain'));
+        draggedShowcaseIdx = null;
+        reorderShowcaseModels(from, idx);
+      });
+
+      wrap.addEventListener('dragend', () => {
+        draggedShowcaseIdx = null;
+        container.querySelectorAll('.is-dragging, .is-drag-target').forEach((el) => {
+          el.classList.remove('is-dragging', 'is-drag-target');
+        });
+      });
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -2116,6 +2308,7 @@
         activateShowcaseModel(state.activeShowcaseId);
       });
 
+      wrap.appendChild(dragHandle);
       wrap.appendChild(btn);
       wrap.appendChild(editBtn);
       wrap.appendChild(delBtn);

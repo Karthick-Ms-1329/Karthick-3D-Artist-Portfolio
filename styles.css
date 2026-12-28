@@ -987,6 +987,134 @@ model-viewer.glb-model-viewer {
   touch-action: none;
 }
 
+model-viewer.glb-model-viewer::part(default-progress-bar) {
+  display: none;
+}
+
+/* Centered 3D Model Loading Overlay */
+.model-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(168, 42, 42, 0.16), rgba(14, 12, 16, 0.78) 58%, rgba(8, 7, 10, 0.88) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.32s ease, visibility 0.32s ease;
+  pointer-events: none;
+}
+
+.model-loading-overlay.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.model-loader-stage {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+  perspective: 420px;
+}
+
+.model-loader-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  border-top-color: #d95d39;
+  border-right-color: #e4b566;
+  box-shadow: 0 0 24px rgba(217, 93, 57, 0.25);
+  animation: loaderRingSpin 1.15s linear infinite;
+}
+
+.model-loader-cube {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  transform-style: preserve-3d;
+  animation: loaderCubeSpin 2.8s linear infinite;
+}
+
+.model-loader-cube .cube-face {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid rgba(228, 181, 102, 0.88);
+  background: rgba(217, 93, 57, 0.14);
+  box-shadow: inset 0 0 8px rgba(228, 181, 102, 0.22);
+}
+
+.cube-front  { transform: translateZ(17px); }
+.cube-back   { transform: rotateY(180deg) translateZ(17px); }
+.cube-right  { transform: rotateY(90deg) translateZ(17px); }
+.cube-left   { transform: rotateY(-90deg) translateZ(17px); }
+.cube-top    { transform: rotateX(90deg) translateZ(17px); }
+.cube-bottom { transform: rotateX(-90deg) translateZ(17px); }
+
+.model-loading-overlay.is-error .model-loader-ring,
+.model-loading-overlay.is-error .model-loader-cube {
+  animation-play-state: paused;
+  opacity: 0.45;
+}
+
+.model-loader-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.model-loader-meta strong {
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #f6efe6;
+}
+
+.model-loader-bar-track {
+  width: 180px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.model-loader-bar-fill {
+  display: block;
+  width: 8%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b83227, #d95d39, #e4b566);
+  transition: width 0.18s ease;
+}
+
+.model-loader-pct {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: #e4b566;
+}
+
+@keyframes loaderRingSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes loaderCubeSpin {
+  0%   { transform: rotateX(-24deg) rotateY(0deg); }
+  50%  { transform: rotateX(24deg) rotateY(180deg); }
+  100% { transform: rotateX(-24deg) rotateY(360deg); }
+}
+
 /* Sketchfab-Style Floating Creator Badge & Showcase Controls */
 .sketchfab-creator-badge {
   position: absolute;
@@ -1054,6 +1182,47 @@ model-viewer.glb-model-viewer {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  border-radius: 999px;
+  transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+}
+
+.showcase-reorder-hint {
+  font-size: 0.72rem;
+  color: var(--gold);
+  opacity: 0.85;
+  letter-spacing: 0.02em;
+}
+
+.drag-handle-glb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 3px;
+  font-size: 0.78rem;
+  line-height: 1;
+  color: var(--ink-soft);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  opacity: 0.75;
+}
+
+.drag-handle-glb:hover {
+  color: var(--gold);
+  opacity: 1;
+}
+
+.drag-handle-glb:active {
+  cursor: grabbing;
+}
+
+.showcase-pill-wrap.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.96);
+}
+
+.showcase-pill-wrap.is-drag-target {
+  box-shadow: -3px 0 0 0 var(--gold), 0 0 0 1.5px rgba(228, 181, 102, 0.55);
 }
 
 .remove-glb-btn,

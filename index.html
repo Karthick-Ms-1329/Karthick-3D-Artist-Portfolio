@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <!-- Optional rich PBR GLB viewer when online; falls back automatically to built-in offline engine -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=45" />
+  <link rel="stylesheet" href="styles.css?v=46" />
 </head>
 <body>
   <div class="ambient-backdrop" aria-hidden="true">
@@ -237,7 +237,29 @@
               camera-orbit="-45deg 75deg auto"
               interaction-prompt="none"
               hidden
-            ></model-viewer>
+            ><div slot="progress-bar" hidden></div></model-viewer>
+
+            <!-- Centered 3D Showcase Loading Spinner Overlay -->
+            <div id="modelLoadingOverlay" class="model-loading-overlay" role="status" aria-live="polite" aria-label="Loading 3D Model">
+              <div class="model-loader-stage" aria-hidden="true">
+                <div class="model-loader-ring"></div>
+                <div class="model-loader-cube">
+                  <span class="cube-face cube-front"></span>
+                  <span class="cube-face cube-back"></span>
+                  <span class="cube-face cube-right"></span>
+                  <span class="cube-face cube-left"></span>
+                  <span class="cube-face cube-top"></span>
+                  <span class="cube-face cube-bottom"></span>
+                </div>
+              </div>
+              <div class="model-loader-meta">
+                <strong id="modelLoadingTitle">Loading 3D Model...</strong>
+                <div class="model-loader-bar-track">
+                  <span id="modelLoadingBarFill" class="model-loader-bar-fill"></span>
+                </div>
+                <span id="modelLoadingPct" class="model-loader-pct">0%</span>
+              </div>
+            </div>
 
             <!-- Sketchfab-style Creator & Model Card Overlay -->
             <div class="sketchfab-creator-badge">
@@ -259,6 +281,7 @@
             <div class="control-group">
               <div class="showcase-label-row">
                 <span class="control-label">Showcased 3D Models</span>
+                <span class="showcase-reorder-hint admin-only">Drag ⋮⋮ to reorder • #1 opens first</span>
                 <button id="openGlbModalBtn" class="add-work-btn btn-sm admin-only" type="button">✎ Change / Upload .GLB</button>
               </div>
               <div class="pill-group" id="showcaseModelPills" role="group" aria-label="Select Showcased 3D Model">
@@ -801,6 +824,6 @@
   </div>
 
   <script src="portfolio-data.js?v=9"></script>
-  <script src="app.js?v=52"></script>
+  <script src="app.js?v=54"></script>
 </body>
 </html>
