@@ -12,8 +12,8 @@ A classic, colorful 3D Artist portfolio featuring an interactive 3D photo frame,
 
 ## GitHub Pages Deployment
 
-1. Upload `index.html`, `styles.css`, `app.js`, `README.md`, and the `assets/` folder to `https://github.com/karthick13052003-cyber/Karthick-3D-Artist-Portfolio`.
+1. Upload `index.html`, `styles.css`, `app.js`, `README.md`, and the `assets/` folder to `https://github.com/Karthick-Ms-1329/Karthick-3D-Artist-Portfolio`.
 2. Go to **Settings → Pages → Build and deployment**.
 3. Select **Deploy from a branch** → `main` → `/ (root)` and click **Save**.
 4. Your portfolio will be live at:
-   `https://karthick13052003-cyber.github.io/Karthick-3D-Artist-Portfolio/`
+   `https://karthick-ms-1329.github.io/Karthick-3D-Artist-Portfolio/`

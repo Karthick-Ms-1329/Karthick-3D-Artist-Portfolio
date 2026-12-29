@@ -347,7 +347,7 @@
     submitBtn.disabled = true;
     publishStatusText.textContent = 'Publishing portfolio-data.js to GitHub...';
 
-    const apiUrl = 'https://api.github.com/repos/karthick13052003-cyber/Karthick-3D-Artist-Portfolio/contents/portfolio-data.js';
+    const apiUrl = 'https://api.github.com/repos/Karthick-Ms-1329/Karthick-3D-Artist-Portfolio/contents/portfolio-data.js';
     const headers = {
       Authorization: `Bearer ${token}`,
       Accept: 'application/vnd.github+json',
@@ -356,7 +356,7 @@
 
     try {
       async function putGitHubFile(repoPath, base64Content, commitMsg) {
-        const fileApiUrl = `https://api.github.com/repos/karthick13052003-cyber/Karthick-3D-Artist-Portfolio/contents/${repoPath}`;
+        const fileApiUrl = `https://api.github.com/repos/Karthick-Ms-1329/Karthick-3D-Artist-Portfolio/contents/${repoPath}`;
         let sha = undefined;
         const getRes = await fetch(fileApiUrl, { headers });
         if (getRes.ok) {
