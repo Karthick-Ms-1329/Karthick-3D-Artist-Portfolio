@@ -606,16 +606,26 @@
     reader.readAsDataURL(file);
   });
 
-  // ===== 3D TILT EFFECT FOR PORTRAIT & CARDS =====
+  // ===== 3D TILT EFFECT FOR PORTRAIT & CARDS (DESKTOP ONLY) =====
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canHoverTilt = window.matchMedia('(hover: hover) and (pointer: fine)').matches && !prefersReducedMotion;
   function attachTilt(el, maxTilt = 9) {
-    el.addEventListener('mousemove', (e) => {
+    if (!el || !canHoverTilt) return;
+    el.addEventListener('pointermove', (e) => {
       const rect = el.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width - 0.5;
-      const y = (e.clientY - rect.top) / rect.height - 0.5;
-      el.style.transform = `rotateY(${x * maxTilt * 2}deg) rotateX(${-y * maxTilt * 2}deg)`;
-    });
-    el.addEventListener('mouseleave', () => {
-      el.style.transform = 'rotateY(0deg) rotateX(0deg)';
+      if (!rect.width || !rect.height) return;
+      const px = (e.clientX - rect.left) / rect.width;
+      const py = (e.clientY - rect.top) / rect.height;
+      const rotYDeg = (px - 0.5) * maxTilt * 2;
+      const rotXDeg = (0.5 - py) * maxTilt * 1.6;
+      el.style.setProperty('--glare-x', `${(px * 100).toFixed(1)}%`);
+      el.style.setProperty('--glare-y', `${(py * 100).toFixed(1)}%`);
+      el.style.setProperty('--glare-o', '1');
+      el.style.transform = `perspective(900px) rotateX(${rotXDeg.toFixed(2)}deg) rotateY(${rotYDeg.toFixed(2)}deg) translateY(-3px)`;
+    }, { passive: true });
+    el.addEventListener('pointerleave', () => {
+      el.style.setProperty('--glare-o', '0');
+      el.style.transform = '';
     });
   }
   attachTilt(document.getElementById('portrait3dCard'), 8);
@@ -677,7 +687,7 @@
         ? `<span class="work-play-pill">⊞ ${galleryImages.length} Photos</span>`
         : '';
       const mediaHtml = work.video
-        ? `<video src="${work.video}" poster="${galleryImages[0]}" muted loop playsinline preload="metadata"></video><span class="work-play-pill">▶ PLAY VIDEO</span>`
+        ? `<video src="${work.video}" poster="${galleryImages[0]}" muted loop playsinline preload="none"></video><span class="work-play-pill">▶ PLAY VIDEO</span>`
         : `<img src="${galleryImages[0]}" alt="${escapeHtml(work.title)}" />${multiCountPill || (hasVideo ? '<span class="work-play-pill">▶ VIDEO</span>' : '')}`;
 
       card.innerHTML = `
@@ -1693,8 +1703,190 @@
     }
   });
 
+  // ===== BLENDER-STYLE 4-BALL VIEWPORT SHADING MODES =====
+  const SHADING_LABELS = {
+    original: 'Original View',
+    solid: 'Solid View',
+    wireframe: 'Wireframe View',
+    material: 'Material View'
+  };
+  let activeShadingMode = 'original';
+  let originalMeshMaterials = new WeakMap();
+  const shadingMatCaches = {
+    solid: new WeakMap(),
+    wireframe: new WeakMap(),
+    material: new WeakMap()
+  };
+  const shadingBallBtns = document.querySelectorAll('.shading-ball-btn[data-shading]');
+  const shadingModeLabel = document.getElementById('shadingModeLabel');
+
+  function makeShadedMaterial(origMat, mode) {
+    if (!origMat || typeof origMat !== 'object') return origMat;
+    if (origMat.isShadowMaterial || origMat.type === 'ShadowMaterial') return origMat;
+    const cache = shadingMatCaches[mode];
+    if (cache?.has(origMat)) return cache.get(origMat);
+    if (typeof origMat.clone !== 'function') return origMat;
+
+    const m = origMat.clone();
+    if (mode === 'solid') {
+      m.map = null;
+      m.normalMap = null;
+      m.roughnessMap = null;
+      m.metalnessMap = null;
+      m.aoMap = null;
+      m.emissiveMap = null;
+      m.alphaMap = null;
+      if ('bumpMap' in m) m.bumpMap = null;
+      if ('displacementMap' in m) m.displacementMap = null;
+      if (m.color?.setHex) m.color.setHex(0xbec2cc);
+      if (m.emissive?.setHex) m.emissive.setHex(0x000000);
+      if ('emissiveIntensity' in m) m.emissiveIntensity = 0;
+      if ('metalness' in m) m.metalness = 0.08;
+      if ('roughness' in m) m.roughness = 0.62;
+      if ('envMapIntensity' in m) m.envMapIntensity = 0.55;
+      if ('transmission' in m) m.transmission = 0;
+      if ('clearcoat' in m) m.clearcoat = 0;
+      m.transparent = false;
+      m.opacity = 1;
+      m.alphaTest = 0;
+      m.depthWrite = true;
+      m.wireframe = false;
+    } else if (mode === 'wireframe') {
+      m.map = null;
+      m.normalMap = null;
+      m.roughnessMap = null;
+      m.metalnessMap = null;
+      m.aoMap = null;
+      m.emissiveMap = null;
+      m.alphaMap = null;
+      if ('bumpMap' in m) m.bumpMap = null;
+      if ('displacementMap' in m) m.displacementMap = null;
+      if (m.color?.setHex) m.color.setHex(0xcbd6e6);
+      if (m.emissive?.setHex) m.emissive.setHex(0x6e8fb8);
+      if ('emissiveIntensity' in m) m.emissiveIntensity = 0.36;
+      if ('metalness' in m) m.metalness = 0;
+      if ('roughness' in m) m.roughness = 0.5;
+      if ('envMapIntensity' in m) m.envMapIntensity = 0.25;
+      if ('transmission' in m) m.transmission = 0;
+      if ('clearcoat' in m) m.clearcoat = 0;
+      m.transparent = false;
+      m.opacity = 1;
+      m.alphaTest = 0;
+      m.depthWrite = true;
+      m.wireframe = true;
+      m.side = 2; // THREE.DoubleSide
+    } else if (mode === 'material') {
+      m.normalMap = null;
+      m.roughnessMap = null;
+      m.metalnessMap = null;
+      m.aoMap = null;
+      if ('bumpMap' in m) m.bumpMap = null;
+      if ('displacementMap' in m) m.displacementMap = null;
+      if ('normalScale' in m && m.normalScale?.set) m.normalScale.set(0, 0);
+      if ('metalness' in m) m.metalness = 0;
+      if ('roughness' in m) m.roughness = 1.0;
+      if ('envMapIntensity' in m) m.envMapIntensity = 0.2;
+      if ('transmission' in m) m.transmission = 0;
+      if ('clearcoat' in m) m.clearcoat = 0;
+      if (origMat.map && m.emissive?.setHex) {
+        m.emissiveMap = origMat.map;
+        m.emissive.setHex(0xffffff);
+        if ('emissiveIntensity' in m) m.emissiveIntensity = 0.5;
+      } else if (m.emissive?.setHex && m.color?.clone) {
+        m.emissive.copy(m.color);
+        if ('emissiveIntensity' in m) m.emissiveIntensity = 0.32;
+      }
+      m.wireframe = false;
+    }
+    m.needsUpdate = true;
+    cache?.set(origMat, m);
+    return m;
+  }
+
+  function applyViewportShadingMode(mode, resetOriginals = false) {
+    activeShadingMode = SHADING_LABELS[mode] ? mode : 'original';
+    shadingBallBtns.forEach((btn) => {
+      const isAct = btn.dataset.shading === activeShadingMode;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-pressed', String(isAct));
+    });
+    if (shadingModeLabel) {
+      shadingModeLabel.textContent = SHADING_LABELS[activeShadingMode];
+    }
+
+    if (resetOriginals) {
+      originalMeshMaterials = new WeakMap();
+      shadingMatCaches.solid = new WeakMap();
+      shadingMatCaches.wireframe = new WeakMap();
+      shadingMatCaches.material = new WeakMap();
+    }
+
+    const scene = findModelViewerScene();
+    const shadowObjs = new Set();
+    if (scene?.shadow && typeof scene.shadow.traverse === 'function') {
+      scene.shadow.traverse((so) => shadowObjs.add(so));
+    }
+    if (scene?.floor) shadowObjs.add(scene.floor);
+    if (scene?.ground) shadowObjs.add(scene.ground);
+
+    const root = scene?.model || scene?.target || scene;
+    if (root && typeof root.traverse === 'function') {
+      root.traverse((obj) => {
+        if (!obj || !obj.isMesh || !obj.material) return;
+        if (shadowObjs.has(obj)) return;
+        let isShadowHelper = false;
+        let anc = obj;
+        while (anc) {
+          if (anc === scene?.shadow || anc === scene?.floor || anc.isShadow) {
+            isShadowHelper = true;
+            break;
+          }
+          const an = String(anc.name || '').toLowerCase();
+          if (an.includes('shadowplane') || an.includes('shadow_plane') || an === 'shadow') {
+            isShadowHelper = true;
+            break;
+          }
+          anc = anc.parent;
+        }
+        if (isShadowHelper) return;
+
+        const rawMats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        // Skip <model-viewer>'s internal ground shadow/helper planes (non-PBR or ShadowMaterial/ShaderMaterial)
+        if (rawMats.every((mt) => !mt || mt.isShadowMaterial || mt.isShaderMaterial || mt.type === 'ShadowMaterial' || (!mt.isMeshStandardMaterial && !mt.isMeshPhysicalMaterial))) return;
+
+        if (!originalMeshMaterials.has(obj)) {
+          originalMeshMaterials.set(obj, Array.isArray(obj.material) ? [...obj.material] : obj.material);
+        }
+        const orig = originalMeshMaterials.get(obj);
+        if (activeShadingMode === 'original') {
+          obj.material = Array.isArray(orig) ? [...orig] : orig;
+        } else if (Array.isArray(orig)) {
+          obj.material = orig.map((mt) => makeShadedMaterial(mt, activeShadingMode));
+        } else {
+          obj.material = makeShadedMaterial(orig, activeShadingMode);
+        }
+      });
+      if (typeof scene?.queueRender === 'function') scene.queueRender();
+      if (typeof modelViewer?.requestUpdate === 'function') modelViewer.requestUpdate();
+    }
+
+    // Also sync fallback 2D canvas shader when built-in procedural viewer is active
+    if (!useModelViewer) {
+      activeShader = activeShadingMode === 'wireframe' ? 'wireframe'
+        : activeShadingMode === 'solid' ? 'clay'
+        : 'studio';
+    }
+  }
+
+  shadingBallBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyViewportShadingMode(btn.dataset.shading);
+    });
+  });
+
   modelViewer?.addEventListener('load', () => {
     applySketchfabPbrNormalization();
+    applyViewportShadingMode(activeShadingMode, true);
     hideModelLoader();
     if (activeShowcaseModel) {
       const hintEl = document.getElementById('viewportHint');
@@ -3845,6 +4037,77 @@
     mvObserver.observe(modelViewer);
   }
 
+  // ===== GLASSMORPHIC HEADER SCROLL STATE & ACTIVE NAV UNDERLINE =====
+  const siteHeaderEl = document.querySelector('.site-header');
+  const navAnchorEls = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'));
+  const navSectionMap = navAnchorEls
+    .map((a) => ({ a, sec: document.querySelector(a.getAttribute('href')) }))
+    .filter((x) => x.sec);
+  let manualNavLockUntil = 0;
+
+  function setActiveNavHref(targetHref) {
+    navSectionMap.forEach(({ a }) => {
+      a.classList.toggle('is-active', a.getAttribute('href') === targetHref);
+    });
+  }
+
+  navAnchorEls.forEach((a) => {
+    a.addEventListener('click', () => {
+      const href = a.getAttribute('href');
+      if (!href) return;
+      manualNavLockUntil = Date.now() + 750;
+      setActiveNavHref(href);
+      a.blur();
+    });
+  });
+
+  function syncHeaderAndActiveNav() {
+    if (siteHeaderEl) {
+      siteHeaderEl.classList.toggle('is-scrolled', window.scrollY > 24);
+    }
+    if (!navSectionMap.length || Date.now() < manualNavLockUntil) return;
+    const anchorY = 180;
+    let current = navSectionMap[0].sec.id;
+    for (const { sec } of navSectionMap) {
+      if (sec.getBoundingClientRect().top <= anchorY) {
+        current = sec.id;
+      }
+    }
+    setActiveNavHref(`#${current}`);
+  }
+  window.addEventListener('scroll', syncHeaderAndActiveNav, { passive: true });
+  syncHeaderAndActiveNav();
+
+  // ===== SMOOTH SCROLL-REVEAL FOR PROJECT & CRAFT CARDS =====
+  function observeRevealCards() {
+    const cards = document.querySelectorAll('.work-card, .craft-card');
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+      cards.forEach((c) => c.classList.add('is-revealed'));
+      return;
+    }
+    const revObs = new IntersectionObserver((entries, obs) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-revealed');
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.04, rootMargin: '0px 0px -24px 0px' });
+    cards.forEach((c, idx) => {
+      if (!c.classList.contains('is-revealed')) {
+        c.classList.add('reveal-on-scroll');
+        c.style.transitionDelay = `${Math.min((idx % 3) * 55, 110)}ms`;
+        revObs.observe(c);
+      }
+    });
+  }
+  document.getElementById('worksGrid')?.addEventListener('transitionend', (e) => {
+    if (e.target.classList?.contains('is-revealed')) e.target.style.transitionDelay = '';
+  });
+  document.querySelectorAll('.filter-tab').forEach((tab) => {
+    tab.addEventListener('click', () => setTimeout(observeRevealCards, 30));
+  });
+
   // Viewport Controls
   canvas.addEventListener('pointerdown', (e) => {
     dragging = true;
@@ -3945,6 +4208,8 @@
   renderTimeline();
   renderCraft();
   renderWorks();
+  observeRevealCards();
+  syncHeaderAndActiveNav();
   renderLinks();
   renderResumeStatus();
   renderShowcaseModelPills();

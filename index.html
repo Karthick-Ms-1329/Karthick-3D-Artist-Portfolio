@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <!-- Optional rich PBR GLB viewer when online; falls back automatically to built-in offline engine -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=47" />
+  <link rel="stylesheet" href="styles.css?v=52" />
 </head>
 <body>
   <!-- Global Initial / Reload 3D Loader Overlay -->
@@ -304,6 +304,60 @@
                 <strong id="sketchfabModelTitle">3D Showcase Model</strong>
                 <span>by <em data-bind="artistName">Karthick_MS</em> • <em data-bind="brandName">Dungeon 3D Studio</em></span>
               </div>
+            </div>
+
+            <div class="viewport-shading-wrap" id="viewportShadingWrap" aria-label="3D Viewport Shading Modes">
+              <div class="viewport-shading-bar" id="viewportShadingBar" role="group" aria-label="Select 3D View Mode">
+                <button class="shading-ball-btn active" data-shading="original" type="button" title="Original View (PBR Rendered)" aria-label="Original View" aria-pressed="true">
+                  <svg viewBox="0 0 28 28" aria-hidden="true">
+                    <defs>
+                      <radialGradient id="ballOrig" cx="35%" cy="30%" r="70%">
+                        <stop offset="0%" stop-color="#fff4d6" />
+                        <stop offset="30%" stop-color="#e4b566" />
+                        <stop offset="72%" stop-color="#8b3b2e" />
+                        <stop offset="100%" stop-color="#1d1216" />
+                      </radialGradient>
+                    </defs>
+                    <circle cx="14" cy="14" r="10.5" fill="url(#ballOrig)" stroke="rgba(255,255,255,0.45)" stroke-width="1" />
+                    <ellipse cx="10.5" cy="9.5" rx="3.2" ry="1.9" transform="rotate(-25 10.5 9.5)" fill="rgba(255,255,255,0.65)" />
+                  </svg>
+                </button>
+                <button class="shading-ball-btn" data-shading="solid" type="button" title="Solid View (Clay Geometry)" aria-label="Solid View" aria-pressed="false">
+                  <svg viewBox="0 0 28 28" aria-hidden="true">
+                    <defs>
+                      <radialGradient id="ballSolid" cx="36%" cy="32%" r="68%">
+                        <stop offset="0%" stop-color="#f5f5f7" />
+                        <stop offset="48%" stop-color="#b8bcc6" />
+                        <stop offset="100%" stop-color="#3c404a" />
+                      </radialGradient>
+                    </defs>
+                    <circle cx="14" cy="14" r="10.5" fill="url(#ballSolid)" stroke="rgba(255,255,255,0.4)" stroke-width="1" />
+                  </svg>
+                </button>
+                <button class="shading-ball-btn" data-shading="wireframe" type="button" title="Wireframe View (Mesh Topology)" aria-label="Wireframe View" aria-pressed="false">
+                  <svg viewBox="0 0 28 28" aria-hidden="true">
+                    <circle cx="14" cy="14" r="10.5" fill="rgba(16,22,34,0.65)" stroke="#d8e4f5" stroke-width="1.2" />
+                    <ellipse cx="14" cy="14" rx="5.2" ry="10.5" fill="none" stroke="#9fb8d8" stroke-width="0.9" />
+                    <line x1="3.5" y1="14" x2="24.5" y2="14" stroke="#9fb8d8" stroke-width="0.9" />
+                    <path d="M5.2 9.2 Q14 11.4 22.8 9.2" fill="none" stroke="#9fb8d8" stroke-width="0.85" />
+                    <path d="M5.2 18.8 Q14 16.6 22.8 18.8" fill="none" stroke="#9fb8d8" stroke-width="0.85" />
+                  </svg>
+                </button>
+                <button class="shading-ball-btn" data-shading="material" type="button" title="Material View (Base Color Preview)" aria-label="Material View" aria-pressed="false">
+                  <svg viewBox="0 0 28 28" aria-hidden="true">
+                    <clipPath id="ballMatClip"><circle cx="14" cy="14" r="10.5" /></clipPath>
+                    <g clip-path="url(#ballMatClip)">
+                      <rect x="3.5" y="3.5" width="10.5" height="10.5" fill="#e6ecf5" />
+                      <rect x="14" y="3.5" width="10.5" height="10.5" fill="#2d3648" />
+                      <rect x="3.5" y="14" width="10.5" height="10.5" fill="#2d3648" />
+                      <rect x="14" y="14" width="10.5" height="10.5" fill="#d95d39" />
+                    </g>
+                    <circle cx="14" cy="14" r="10.5" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1" />
+                    <ellipse cx="10.5" cy="9.5" rx="2.8" ry="1.6" transform="rotate(-25 10.5 9.5)" fill="rgba(255,255,255,0.38)" />
+                  </svg>
+                </button>
+              </div>
+              <span class="shading-mode-label" id="shadingModeLabel">Original View</span>
             </div>
 
             <div class="viewport-hint" id="viewportHint">Drag to rotate 360° • Scroll to zoom • Alt + Left-Drag to rotate lighting</div>
@@ -890,6 +944,6 @@
   </div>
 
   <script src="portfolio-data.js?v=10"></script>
-  <script src="app.js?v=57"></script>
+  <script src="app.js?v=64"></script>
 </body>
 </html>
